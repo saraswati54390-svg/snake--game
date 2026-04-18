@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Snake Game Pro+</title>
+  <style>
+    body {
+      text-align: center;
+      background: #0f172a;
+      color: white;
+      font-family: Arial;
+    }
+    canvas {
+      border: 3px solid white;
+      margin-top: 10px;
+      box-shadow: 0 0 20px lime;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 10px;
+      font-size: 16px;
+      background: lime;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🐍 Snake Game Pro+</h1>
+<h3>Score: <span id="score">0</span> | Level: <span id="level">1</span></h3>
+<h3>High Score: <span id="high">0</span></h3>
+
+<button onclick="startGame()">▶️ Start</button>
+<button onclick="restartGame()">🔁 Restart</button>
+
+<canvas id="game" width="400" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let box = 20;
+let snake, direction, food, score, level, speed, gameRunning;
+let walls = [
+  {x:100,y:100},{x:120,y:100},{x:140,y:100},
+  {x:200,y:200},{x:200,y:220},{x:200,y:240},
+  {x:300,y:100},{x:300,y:120},{x:300,y:140}
+];
+
+// 🔊 Sound
+let eatSound = new Audio("https://www.soundjay.com/buttons/sounds/button-16.mp3");
+let overSound = new Audio("https://www.soundjay.com/misc/sounds/fail-buzzer-02.mp3");
+
+// High Score
+let highScore = localStorage.getItem("high") || 0;
+document.getElementById("high").innerText = highScore;
+
+function startGame() {
+  snake = [{x:200,y:200}];
+  direction = "";
+  score = 0;
+  level = 1;
+  speed = 200;
+  gameRunning = true;
+
+  food = {
+    x: Math.floor(Math.random()*20)*box,
+    y: Math.floor(Math.random()*20)*box
+  };
+
+  gameLoop();
+}
+
+function restartGame() {
+  location.reload();
+}
+
+document.addEventListener("keydown", e => {
+  if (!gameRunning) return;
+  if (e.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
+  if (e.key === "ArrowUp" && direction !== "DOWN") direction = "UP";
+  if (e.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+  if (e.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
+});
+
+function draw() {
+
+  // 🌿 Grass
+  for (let i=0;i<20;i++){
+    for(let j=0;j<20;j++){
+      ctx.fillStyle = (i+j)%2==0?"#145A32":"#196F3D";
+      ctx.fillRect(i*box,j*box,box,box);
+    }
+  }
+
+  // Walls
+  ctx.fillStyle="gray";
+  walls.forEach(w=>ctx.fillRect(w.x,w.y,box,box));
+
+  // Snake
+  snake.forEach((s,i)=>{
+    ctx.fillStyle = i==0?"lime":"green";
+    ctx.fillRect(s.x,s.y,box,box);
+  });
+
+  // Food
+  ctx.fillStyle="red";
+  ctx.fillRect(food.x,food.y,box,box);
+
+  if(direction==="") return;
+
+  let headX = snake[0].x;
+  let headY = snake[0].y;
+
+  if(direction==="LEFT") headX-=box;
+  if(direction==="UP") headY-=box;
+  if(direction==="RIGHT") headX+=box;
+  if(direction==="DOWN") headY+=box;
+
+  // Collision
+  if(
+    headX<0||headY<0||headX>=400||headY>=400||
+    snake.some((s,i)=>i!=0&&s.x==headX&&s.y==headY)||
+    walls.some(w=>w.x==headX&&w.y==headY)
+  ){
+    overSound.play();
+
+    if(score>highScore){
+      localStorage.setItem("high",score);
+    }
+
+    alert("💀 Game Over! Score: "+score);
+    gameRunning=false;
+    return;
+  }
+
+  // Eat
+  if(headX==food.x&&headY==food.y){
+    eatSound.play();
+    score++;
+    document.getElementById("score").innerText=score;
+
+    if(score%5==0){
+      level++;
+      document.getElementById("level").innerText=level;
+    }
+
+    speed=Math.max(80,speed-5);
+
+    food={
+      x:Math.floor(Math.random()*20)*box,
+      y:Math.floor(Math.random()*20)*box
+    };
+  }else{
+    snake.pop();
+  }
+
+  snake.unshift({x:headX,y:headY});
+}
+
+function gameLoop(){
+  if(!gameRunning) return;
+  draw();
+  setTimeout(gameLoop,speed);
+}
+</script>
+
+</body>
+</html>
